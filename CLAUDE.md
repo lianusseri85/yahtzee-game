@@ -16,5 +16,5 @@
 - להציג כינויים רק עם `textContent`, אף פעם לא עם `innerHTML`.
 
 ## פקודות
-- בדיקות: `node --test tests/`
+- בדיקות: `node --test` (מוצא לבד את `tests/*.test.js`)
 - הרצה מקומית: `python3 -m http.server 8000 --directory public`

@@ -49,6 +49,40 @@
       </div>
     </section>
 
+    <!-- 3. משחק -->
+    <section id="screen-game" class="screen" aria-label="משחק">
+      <header class="game-header">
+        <div class="stat"><span class="stat-label">תור</span><span class="stat-value"><span id="turn-num">1</span>/13</span></div>
+        <div class="stat player"><span class="stat-label">שחקן/ית</span><span id="player-name" class="stat-value"></span></div>
+        <div class="stat"><span class="stat-label">ניקוד</span><span id="current-score" class="stat-value">0</span></div>
+      </header>
+
+      <div class="game-layout">
+        <div class="play-area">
+          <div id="dice" class="dice-row" aria-label="קוביות"></div>
+          <p id="hint" class="hint" aria-live="polite"></p>
+          <button id="roll-btn" class="btn primary roll-btn" type="button">
+            <span>🎲 הטל</span>
+            <span id="roll-counter" class="roll-counter"></span>
+          </button>
+        </div>
+
+        <div class="sheet-area">
+          <table class="scoresheet" aria-label="טבלת ניקוד">
+            <tbody id="sheet-upper"></tbody>
+            <tbody class="sums">
+              <tr><th scope="row">סכום עליון</th><td><span id="upper-sum">0</span><span class="of63">/63</span></td></tr>
+              <tr><th scope="row">בונוס (63+)</th><td id="upper-bonus">0</td></tr>
+            </tbody>
+            <tbody id="sheet-lower"></tbody>
+            <tfoot>
+              <tr><th scope="row">סה״כ</th><td id="total-score">0</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
   </main>
 </body>
 </html>

@@ -1,4 +1,8 @@
 import { firebaseConfig } from "./firebase-config.js";
+import {
+  CATEGORIES, emptySheet, scoreCategory, upperSubtotal, upperBonus,
+  totalScore, isGameOver, UPPER_BONUS_THRESHOLD,
+} from "./scoring.js";
 
 // ===== קבועים =====
 const FIREBASE_VERSION = "13.5.0";
@@ -105,9 +109,224 @@ function goLogin() {
   $("#nickname").focus();
 }
 
-// ===== משחק (שלב הבא) =====
+// ===== משחק =====
+const MAX_ROLLS = 3;
+const TOTAL_TURNS = CATEGORIES.length; // 13
+const ROLL_ANIM_MS = 500;
+
+// מיקומי הנקודות בגריד 3×3 (תאים 1–9) לכל ערך
+const PIPS = {
+  1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9],
+};
+
+const CAT_HINTS = {
+  threeOfAKind: "3 זהות: סכום הקוביות",
+  fourOfAKind: "4 זהות: סכום הקוביות",
+  fullHouse: "3+2: 25",
+  smallStraight: "4 עוקבים: 30",
+  largeStraight: "5 עוקבים: 40",
+  yahtzee: "5 זהות: 50",
+  chance: "סכום הקוביות",
+};
+
+const game = {
+  dice: [1, 1, 1, 1, 1],
+  held: [false, false, false, false, false],
+  rollsUsed: 0,
+  turn: 1,
+  sheet: emptySheet(),
+  animating: false,
+  lastFilled: null,
+};
+
+const randomFace = () => 1 + Math.floor(Math.random() * 6);
+
 function startGame() {
-  // ימומש בשלב 3
+  game.dice = [1, 1, 1, 1, 1];
+  game.held = [false, false, false, false, false];
+  game.rollsUsed = 0;
+  game.turn = 1;
+  game.sheet = emptySheet();
+  game.animating = false;
+  game.lastFilled = null;
+  $("#player-name").textContent = session.nickname;
+  buildBoard();
+  render();
+  showScreen("game");
+}
+
+function buildBoard() {
+  // קוביות
+  const diceEl = $("#dice");
+  diceEl.replaceChildren();
+  for (let i = 0; i < 5; i++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "die";
+    b.dataset.index = i;
+    b.addEventListener("click", () => toggleHold(i));
+    diceEl.append(b);
+  }
+  // שורות הטבלה
+  for (const section of ["upper", "lower"]) {
+    const body = $(`#sheet-${section}`);
+    body.replaceChildren();
+    for (const cat of CATEGORIES.filter((c) => c.section === section)) {
+      const tr = document.createElement("tr");
+      tr.dataset.key = cat.key;
+      const th = document.createElement("th");
+      th.scope = "row";
+      th.textContent = cat.label;
+      if (CAT_HINTS[cat.key]) {
+        const hint = document.createElement("span");
+        hint.className = "cat-hint";
+        hint.textContent = CAT_HINTS[cat.key];
+        th.append(hint);
+      }
+      const td = document.createElement("td");
+      const slot = document.createElement("button");
+      slot.type = "button";
+      slot.className = "slot";
+      slot.addEventListener("click", () => chooseCategory(cat.key));
+      td.append(slot);
+      tr.append(th, td);
+      body.append(tr);
+    }
+  }
+}
+
+function renderDie(btn, face, { blank, held, disabled }) {
+  btn.replaceChildren();
+  btn.classList.toggle("blank", blank);
+  btn.classList.toggle("held", held);
+  btn.disabled = disabled;
+  btn.setAttribute("aria-pressed", String(held));
+  if (blank) {
+    btn.setAttribute("aria-label", "קובייה שעדיין לא הוטלה");
+    return;
+  }
+  for (const p of PIPS[face]) {
+    const pip = document.createElement("span");
+    pip.className = `pip p${p}`;
+    btn.append(pip);
+  }
+  btn.setAttribute("aria-label", `קובייה ${face}${held ? ", מוחזקת" : ""}`);
+}
+
+function render() {
+  const rolled = game.rollsUsed > 0;
+  const rollsLeft = MAX_ROLLS - game.rollsUsed;
+  const canHold = rolled && rollsLeft > 0 && !game.animating;
+
+  // קוביות
+  document.querySelectorAll("#dice .die").forEach((btn, i) => {
+    renderDie(btn, game.dice[i], { blank: !rolled, held: game.held[i], disabled: !canHold });
+  });
+
+  // כפתור הטלה ומונה
+  $("#roll-btn").disabled = rollsLeft === 0 || game.animating;
+  $("#roll-counter").textContent = rollsLeft === 0
+    ? "אין הטלות נוספות"
+    : `הטלה ${game.rollsUsed + 1} מתוך ${MAX_ROLLS}`;
+
+  // הודעת עזרה
+  let hint;
+  if (!rolled) hint = "לחצו על \"הטל\" כדי להתחיל את התור.";
+  else if (rollsLeft > 0) hint = "לחצו על קובייה כדי להחזיק אותה, או בחרו משבצת בטבלה.";
+  else hint = "נגמרו ההטלות. בחרו משבצת בטבלה.";
+  $("#hint").textContent = hint;
+
+  // טבלה
+  for (const cat of CATEGORIES) {
+    const tr = document.querySelector(`tr[data-key="${cat.key}"]`);
+    const slot = tr.querySelector(".slot");
+    const filled = game.sheet[cat.key] != null;
+    tr.classList.toggle("filled-row", filled);
+    tr.classList.toggle("just-filled", game.lastFilled === cat.key);
+    slot.className = "slot";
+    if (filled) {
+      slot.classList.add("filled");
+      slot.textContent = game.sheet[cat.key];
+      slot.disabled = true;
+      slot.setAttribute("aria-label", `${cat.label}: ${game.sheet[cat.key]} (מולא)`);
+    } else if (rolled && !game.animating) {
+      const pts = scoreCategory(cat.key, game.dice);
+      slot.classList.add("preview");
+      slot.classList.toggle("zero", pts === 0);
+      slot.textContent = pts;
+      slot.disabled = false;
+      slot.setAttribute("aria-label", `רשום ${pts} ב${cat.label}`);
+    } else {
+      slot.classList.add("open");
+      slot.textContent = "–";
+      slot.disabled = true;
+      slot.setAttribute("aria-label", `${cat.label}: פנוי`);
+    }
+  }
+
+  // סכומים
+  const upper = upperSubtotal(game.sheet);
+  const bonus = upperBonus(game.sheet);
+  $("#upper-sum").textContent = upper;
+  $("#upper-bonus").textContent = bonus
+    ? `+${bonus}`
+    : `חסרים ${Math.max(0, UPPER_BONUS_THRESHOLD - upper)}`;
+  $("#upper-bonus").classList.toggle("bonus-earned", bonus > 0);
+  const total = totalScore(game.sheet);
+  $("#total-score").textContent = total;
+  $("#current-score").textContent = total;
+  $("#turn-num").textContent = Math.min(game.turn, TOTAL_TURNS);
+}
+
+function roll() {
+  if (game.animating || game.rollsUsed >= MAX_ROLLS) return;
+  game.dice = game.dice.map((d, i) => (game.held[i] ? d : randomFace()));
+  game.rollsUsed++;
+  game.lastFilled = null;
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion) { render(); return; }
+
+  game.animating = true;
+  render();
+  document.querySelectorAll("#dice .die").forEach((btn, i) => {
+    if (game.held[i]) return;
+    btn.classList.remove("rolling");
+    void btn.offsetWidth; // הפעלה מחדש של האנימציה
+    btn.classList.add("rolling");
+  });
+  setTimeout(() => {
+    game.animating = false;
+    document.querySelectorAll("#dice .die").forEach((b) => b.classList.remove("rolling"));
+    render();
+  }, ROLL_ANIM_MS);
+}
+
+function toggleHold(i) {
+  if (game.animating || game.rollsUsed === 0 || game.rollsUsed >= MAX_ROLLS) return;
+  game.held[i] = !game.held[i];
+  render();
+}
+
+function chooseCategory(key) {
+  if (game.animating || game.rollsUsed === 0 || game.sheet[key] != null) return;
+  game.sheet[key] = scoreCategory(key, game.dice);
+  game.lastFilled = key;
+
+  if (isGameOver(game.sheet)) {
+    render();
+    finishGame();
+    return;
+  }
+  game.turn++;
+  game.rollsUsed = 0;
+  game.held = [false, false, false, false, false];
+  render();
+}
+
+function finishGame() {
+  // ימומש בשלב 4 (מסך סיום ושמירה)
+  console.log("Game over:", totalScore(game.sheet));
 }
 
 // ===== ניווט =====
@@ -122,3 +341,4 @@ document.addEventListener("click", (e) => {
   if (btn && actions[btn.dataset.action]) actions[btn.dataset.action]();
 });
 $("#login-form").addEventListener("submit", onLoginSubmit);
+$("#roll-btn").addEventListener("click", roll);

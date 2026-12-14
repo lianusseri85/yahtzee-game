@@ -41,7 +41,7 @@
 ## טכנולוגיה
 - HTML, CSS ו-JavaScript פשוטים (ES modules), בלי כלי build ובלי npm בצד הלקוח.
 - Firebase modular SDK מה-CDN של gstatic.
-- `public/scoring.js` מכיל פונקציות ניקוד טהורות. הבדיקות נמצאות ב-`tests/scoring.test.js` ורצות עם `node --test tests/`, בלי שום תלויות.
+- `public/scoring.js` מכיל פונקציות ניקוד טהורות. הבדיקות נמצאות ב-`tests/scoring.test.js` ורצות עם `node --test`, בלי שום תלויות.
 - הגדרות Firebase נמצאות ב-`public/firebase-config.js`.
 
 ## Firestore
@@ -80,6 +80,6 @@ GitHub Actions מפרסם את האתר ואת `firestore.rules` אוטומטי�
 6. קבצי Firebase, README ו-workflow לפרסום
 
 ## אימות
-- `node --test tests/`
+- `node --test`
 - בדיקה ב-Playwright: משחק מלא של 13 תורות, וצילומי מסך בגודל נייד (390×844) ובגודל מחשב (1280×800).
 - אחרי הפרסום: לשחק משחק אחד ולוודא שהתוצאה מופיעה בלוח המובילים.
