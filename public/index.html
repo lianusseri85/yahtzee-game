@@ -83,6 +83,42 @@
       </div>
     </section>
 
+    <!-- 4. סיום -->
+    <section id="screen-end" class="screen" aria-labelledby="end-title">
+      <div class="card">
+        <div class="logo-dice" aria-hidden="true">🏆</div>
+        <h2 id="end-title">המשחק הסתיים!</h2>
+        <p class="final-label">הניקוד הסופי שלך</p>
+        <p id="final-score" class="final-score">0</p>
+        <p id="final-breakdown" class="note"></p>
+        <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
+        <button id="save-retry" class="btn secondary" type="button" hidden>נסה לשמור שוב</button>
+        <div class="actions">
+          <button class="btn primary" data-action="play-again">שחק שוב</button>
+          <button class="btn secondary" data-action="go-leaderboard">לוח מובילים</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. לוח מובילים -->
+    <section id="screen-leaderboard" class="screen" aria-labelledby="lb-title">
+      <div class="card wide">
+        <h2 id="lb-title">🏅 לוח המובילים</h2>
+        <p class="subtitle">10 התוצאות הגבוהות</p>
+        <p id="lb-status" class="note" role="status" aria-live="polite"></p>
+        <table class="leaderboard" id="lb-table" hidden>
+          <thead>
+            <tr><th scope="col">#</th><th scope="col">כינוי</th><th scope="col">ניקוד</th><th scope="col">תאריך</th></tr>
+          </thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+        <div class="actions">
+          <button id="lb-play" class="btn primary" data-action="play-again">שחק</button>
+          <button class="btn ghost" data-action="go-welcome">חזרה למסך הפתיחה</button>
+        </div>
+      </div>
+    </section>
+
   </main>
 </body>
 </html>

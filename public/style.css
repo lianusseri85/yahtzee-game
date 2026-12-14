@@ -294,3 +294,47 @@ tfoot td { color: var(--primary); }
 tr.filled-row th { color: var(--muted); }
 tr.just-filled td { animation: flash 0.8s ease-out; }
 @keyframes flash { from { background: #fff3c4; } to { background: transparent; } }
+
+/* ===== מסך סיום ===== */
+.final-label { margin: 12px 0 0; color: var(--muted); }
+.final-score {
+  font-size: 4rem;
+  font-weight: 800;
+  color: var(--primary);
+  margin: 0;
+  line-height: 1.1;
+  animation: pop 0.5s ease-out;
+}
+@keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: none; opacity: 1; } }
+.save-status { min-height: 1.5em; margin: 14px 0 8px; font-weight: 600; color: var(--muted); }
+.save-status.ok { color: var(--success); }
+.save-status.fail { color: var(--danger); }
+
+/* ===== לוח מובילים ===== */
+.card.wide { max-width: 640px; }
+.leaderboard { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.leaderboard th, .leaderboard td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #edf1f5;
+  text-align: start;
+}
+.leaderboard th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.leaderboard td:first-child, .leaderboard th:first-child { text-align: center; width: 44px; }
+.leaderboard td:nth-child(2) { font-weight: 600; overflow-wrap: anywhere; }
+.leaderboard td:nth-child(3) { font-weight: 800; color: var(--primary); }
+.leaderboard td:nth-child(4) { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.leaderboard tr.mine td { background: #eef4ff; }
+.leaderboard tr.latest td { background: #fff3c4; }
+.leaderboard tr.latest td:first-child { box-shadow: inset -4px 0 0 var(--accent); }
+.tag {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.latest .tag { background: var(--accent); color: #3d2a00; }

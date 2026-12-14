@@ -38,7 +38,9 @@ function getFirebase() {
         import(`${FIREBASE_CDN}/firebase-firestore.js`),
       ]);
       const app = appMod.initializeApp(firebaseConfig);
-      return { auth: authMod.getAuth(app), db: fsMod.getFirestore(app), authMod, fsMod };
+      const auth = authMod.getAuth(app);
+      await auth.authStateReady(); // לשחזר משתמש אנונימי קיים במקום ליצור uid חדש
+      return { auth, db: fsMod.getFirestore(app), authMod, fsMod };
     })();
     fbPromise.catch(() => { fbPromise = null; }); // לאפשר ניסיון חוזר
   }
@@ -53,13 +55,14 @@ async function signIn() {
 }
 
 // ===== מצב =====
-const session = { nickname: "", uid: null };
+const session = { nickname: "", uid: null, lastSavedId: null };
 
 // ===== כניסה =====
 function validateNickname(raw) {
   const nick = raw.trim();
-  if (nick.length < NICK_MIN) return { ok: false, msg: `הכינוי צריך להכיל לפחות ${NICK_MIN} תווים.` };
-  if (nick.length > NICK_MAX) return { ok: false, msg: `הכינוי יכול להכיל עד ${NICK_MAX} תווים.` };
+  const len = Array.from(nick).length; // ספירת תווים אמיתית (גם אימוג'י נספר כתו אחד)
+  if (len < NICK_MIN) return { ok: false, msg: `הכינוי צריך להכיל לפחות ${NICK_MIN} תווים.` };
+  if (len > NICK_MAX) return { ok: false, msg: `הכינוי יכול להכיל עד ${NICK_MAX} תווים.` };
   return { ok: true, nick };
 }
 
@@ -324,16 +327,115 @@ function chooseCategory(key) {
   render();
 }
 
+// ===== סיום ושמירה =====
+let pendingSave = null; // { score } כל עוד התוצאה של המשחק האחרון לא נשמרה
+
 function finishGame() {
-  // ימומש בשלב 4 (מסך סיום ושמירה)
-  console.log("Game over:", totalScore(game.sheet));
+  const score = totalScore(game.sheet);
+  const upper = upperSubtotal(game.sheet);
+  const bonus = upperBonus(game.sheet);
+  $("#final-score").textContent = score;
+  $("#final-breakdown").textContent = bonus
+    ? `חלק עליון ${upper} + בונוס ${bonus} 🎉`
+    : `חלק עליון ${upper} (בלי בונוס)`;
+  pendingSave = { score };
+  // השהיה קצרה כדי שיראו את המשבצת האחרונה מתמלאת
+  setTimeout(() => {
+    showScreen("end");
+    saveScore();
+  }, 600);
+}
+
+async function saveScore() {
+  if (!pendingSave) return;
+  const status = $("#save-status");
+  const retry = $("#save-retry");
+  retry.hidden = true;
+  status.className = "save-status";
+  status.textContent = "שומר את התוצאה בלוח המובילים…";
+  try {
+    const fb = await getFirebase();
+    const user = await signIn();
+    const { addDoc, collection, serverTimestamp } = fb.fsMod;
+    const ref = await addDoc(collection(fb.db, "scores"), {
+      uid: user.uid,
+      nickname: session.nickname,
+      score: pendingSave.score,
+      createdAt: serverTimestamp(),
+    });
+    session.uid = user.uid;
+    session.lastSavedId = ref.id;
+    pendingSave = null;
+    status.classList.add("ok");
+    status.textContent = "התוצאה נשמרה בלוח המובילים ✓";
+  } catch (err) {
+    console.error(err);
+    status.classList.add("fail");
+    status.textContent = "השמירה נכשלה. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.";
+    retry.hidden = false;
+  }
+}
+
+// ===== לוח מובילים =====
+function formatDate(ts) {
+  const d = ts && typeof ts.toDate === "function" ? ts.toDate() : null;
+  return d ? d.toLocaleDateString("he-IL", { day: "numeric", month: "numeric", year: "numeric" }) : "";
+}
+
+async function showLeaderboard() {
+  showScreen("leaderboard");
+  const status = $("#lb-status");
+  const table = $("#lb-table");
+  const body = $("#lb-body");
+  $("#lb-play").textContent = session.uid ? "שחק שוב" : "שחק";
+  status.textContent = "טוען…";
+  table.hidden = true;
+  body.replaceChildren();
+  try {
+    const fb = await getFirebase();
+    const { collection, query, orderBy, limit, getDocs } = fb.fsMod;
+    const snap = await getDocs(query(collection(fb.db, "scores"), orderBy("score", "desc"), limit(10)));
+    const myUid = session.uid || fb.auth.currentUser?.uid || null;
+    if (snap.docs.length === 0) {
+      status.textContent = "עדיין אין תוצאות. היו הראשונים!";
+      return;
+    }
+    snap.docs.forEach((doc, i) => {
+      const d = doc.data();
+      const tr = document.createElement("tr");
+      if (myUid && d.uid === myUid) tr.classList.add("mine");
+      if (doc.id === session.lastSavedId) tr.classList.add("latest");
+      const cells = [
+        i < 3 ? ["🥇", "🥈", "🥉"][i] : String(i + 1),
+        d.nickname,
+        String(d.score),
+        formatDate(d.createdAt),
+      ];
+      for (const text of cells) {
+        const td = document.createElement("td");
+        td.textContent = text; // אף פעם לא innerHTML
+        tr.append(td);
+      }
+      if (tr.classList.contains("latest")) tr.cells[1].append(Object.assign(document.createElement("span"), { className: "tag", textContent: "עכשיו" }));
+      else if (tr.classList.contains("mine")) tr.cells[1].append(Object.assign(document.createElement("span"), { className: "tag", textContent: "אני" }));
+      body.append(tr);
+    });
+    status.textContent = "";
+    table.hidden = false;
+  } catch (err) {
+    console.error(err);
+    status.textContent = err.message === "not-configured"
+      ? "לוח המובילים אינו זמין (חסרות הגדרות Firebase)."
+      : "לא הצלחנו לטעון את לוח המובילים. נסו שוב מאוחר יותר.";
+  }
 }
 
 // ===== ניווט =====
 const actions = {
   "go-welcome": () => showScreen("welcome"),
   "go-login": goLogin,
-  "go-leaderboard": () => {}, // ימומש בשלב 4
+  "go-leaderboard": showLeaderboard,
+  "play-again": () => (session.uid ? startGame() : goLogin()),
 };
 
 document.addEventListener("click", (e) => {
@@ -342,3 +444,4 @@ document.addEventListener("click", (e) => {
 });
 $("#login-form").addEventListener("submit", onLoginSubmit);
 $("#roll-btn").addEventListener("click", roll);
+$("#save-retry").addEventListener("click", saveScore);
