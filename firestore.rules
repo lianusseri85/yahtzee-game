@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// כללי אבטחה ללוח המובילים. אין לשנות בלי אישור מפורש של בעלת הפרויקט (ראו CLAUDE.md).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /scores/{scoreId} {
+      // לוח המובילים פתוח לקריאה לכולם
+      allow read: if true;
+
+      // יצירה: רק משתמש מחובר, רק עבור ה-uid שלו, ורק עם השדות המותרים
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'score', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'nickname', 'score', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nickname is string
+        && request.resource.data.nickname.size() >= 2
+        && request.resource.data.nickname.size() <= 20
+        && request.resource.data.score is int
+        && request.resource.data.score >= 0
+        && request.resource.data.score <= 375
+        && request.resource.data.createdAt == request.time;
+
+      // תוצאות לא משתנות ולא נמחקות
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f4e79">
+  <title>יאצי</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="app">
+
+    <!-- 1. פתיחה -->
+    <section id="screen-welcome" class="screen active" aria-labelledby="welcome-title">
+      <div class="card">
+        <div class="logo-dice" aria-hidden="true">🎲</div>
+        <h1 id="welcome-title">יאצי</h1>
+        <p class="subtitle">משחק קוביות לשחקן יחיד</p>
+        <ol class="rules">
+          <li>13 תורות. בכל תור מטילים 5 קוביות עד 3 פעמים.</li>
+          <li>בין ההטלות לוחצים על קובייה כדי להחזיק אותה.</li>
+          <li>בסוף כל תור בוחרים משבצת פנויה בטבלה. מותר גם לרשום 0.</li>
+          <li>63 נקודות ומעלה בחלק העליון מקנות בונוס של 35.</li>
+          <li>המטרה: כמה שיותר נקודות. המקסימום הוא 375!</li>
+        </ol>
+        <div class="actions">
+          <button class="btn primary" data-action="go-login">התחל</button>
+          <button class="btn secondary" data-action="go-leaderboard">לוח מובילים</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. כניסה -->
+    <section id="screen-login" class="screen" aria-labelledby="login-title">
+      <div class="card">
+        <h2 id="login-title">איך לקרוא לך?</h2>
+        <form id="login-form" novalidate>
+          <label for="nickname">כינוי (2–20 תווים)</label>
+          <input id="nickname" name="nickname" type="text" maxlength="20"
+                 autocomplete="nickname" autocapitalize="off" spellcheck="false" required>
+          <p id="login-error" class="error" role="alert" hidden></p>
+          <p class="note">נשמר רק הכינוי, ולא שום מידע אישי אחר.</p>
+          <div class="actions">
+            <button id="login-submit" class="btn primary" type="submit">יאללה, משחקים!</button>
+            <button class="btn ghost" type="button" data-action="go-welcome">חזרה</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. משחק -->
+    <section id="screen-game" class="screen" aria-label="משחק">
+      <header class="game-header">
+        <div class="stat"><span class="stat-label">תור</span><span class="stat-value"><span id="turn-num">1</span>/13</span></div>
+        <div class="stat player"><span class="stat-label">שחקן/ית</span><span id="player-name" class="stat-value"></span></div>
+        <div class="stat"><span class="stat-label">ניקוד</span><span id="current-score" class="stat-value">0</span></div>
+      </header>
+
+      <div class="game-layout">
+        <div class="play-area">
+          <div id="dice" class="dice-row" aria-label="קוביות"></div>
+          <p id="hint" class="hint" aria-live="polite"></p>
+          <button id="roll-btn" class="btn primary roll-btn" type="button">
+            <span>🎲 הטל</span>
+            <span id="roll-counter" class="roll-counter"></span>
+          </button>
+        </div>
+
+        <div class="sheet-area">
+          <table class="scoresheet" aria-label="טבלת ניקוד">
+            <tbody id="sheet-upper"></tbody>
+            <tbody class="sums">
+              <tr><th scope="row">סכום עליון</th><td><span id="upper-sum">0</span><span class="of63">/63</span></td></tr>
+              <tr><th scope="row">בונוס (63+)</th><td id="upper-bonus">0</td></tr>
+            </tbody>
+            <tbody id="sheet-lower"></tbody>
+            <tfoot>
+              <tr><th scope="row">סה״כ</th><td id="total-score">0</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. סיום -->
+    <section id="screen-end" class="screen" aria-labelledby="end-title">
+      <div class="card">
+        <div class="logo-dice" aria-hidden="true">🏆</div>
+        <h2 id="end-title">המשחק הסתיים!</h2>
+        <p class="final-label">הניקוד הסופי שלך</p>
+        <p id="final-score" class="final-score">0</p>
+        <p id="final-breakdown" class="note"></p>
+        <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
+        <button id="save-retry" class="btn secondary" type="button" hidden>נסה לשמור שוב</button>
+        <div class="actions">
+          <button class="btn primary" data-action="play-again">שחק שוב</button>
+          <button class="btn secondary" data-action="go-leaderboard">לוח מובילים</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. לוח מובילים -->
+    <section id="screen-leaderboard" class="screen" aria-labelledby="lb-title">
+      <div class="card wide">
+        <h2 id="lb-title">🏅 לוח המובילים</h2>
+        <p class="subtitle">10 התוצאות הגבוהות</p>
+        <p id="lb-status" class="note" role="status" aria-live="polite"></p>
+        <table class="leaderboard" id="lb-table" hidden>
+          <thead>
+            <tr><th scope="col">#</th><th scope="col">כינוי</th><th scope="col">ניקוד</th><th scope="col">תאריך</th></tr>
+          </thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+        <div class="actions">
+          <button id="lb-play" class="btn primary" data-action="play-again">שחק</button>
+          <button class="btn ghost" data-action="go-welcome">חזרה למסך הפתיחה</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
