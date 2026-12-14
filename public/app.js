@@ -122,7 +122,7 @@ const PIPS = {
 const CAT_HINTS = {
   threeOfAKind: "3 זהות: סכום הקוביות",
   fourOfAKind: "4 זהות: סכום הקוביות",
-  fullHouse: "3+2: 25",
+  fullHouse: "שלוש ועוד שתיים: 25",
   smallStraight: "4 עוקבים: 30",
   largeStraight: "5 עוקבים: 40",
   yahtzee: "5 זהות: 50",

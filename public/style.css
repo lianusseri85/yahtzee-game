@@ -116,3 +116,181 @@ input[type="text"]:focus { outline: none; border-color: var(--primary); }
 
 .error { color: var(--danger); font-weight: 600; margin: 8px 0 0; }
 .note { color: var(--muted); font-size: 0.9rem; margin: 8px 0 0; }
+
+/* ===== מסך משחק ===== */
+.game-header {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 8px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+.stat { display: flex; flex-direction: column; min-width: 0; }
+.stat-label { font-size: 0.8rem; color: var(--muted); }
+.stat-value { font-size: 1.35rem; font-weight: 700; }
+.player .stat-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#current-score { color: var(--primary); }
+
+.game-layout { display: grid; gap: 14px; }
+
+.play-area {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px 12px;
+  text-align: center;
+}
+
+/* ===== קוביות ===== */
+.dice-row {
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 2.2vw, 14px);
+  direction: ltr;
+}
+
+.die {
+  --size: clamp(52px, 16vw, 76px);
+  width: var(--size);
+  height: var(--size);
+  padding: calc(var(--size) * 0.14);
+  border-radius: calc(var(--size) * 0.2);
+  border: 3px solid #cfd8e3;
+  background: linear-gradient(145deg, #ffffff, #eef2f7);
+  box-shadow: 0 3px 0 #b9c5d3, 0 6px 12px rgba(0, 0, 0, 0.12);
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.15s, border-color 0.15s, background 0.15s;
+}
+.die:disabled { cursor: default; }
+.die:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.die .pip {
+  width: 72%;
+  height: 72%;
+  margin: auto;
+  border-radius: 50%;
+  background: #1d2733;
+}
+.die .p1 { grid-area: 1 / 1; } .die .p2 { grid-area: 1 / 2; } .die .p3 { grid-area: 1 / 3; }
+.die .p4 { grid-area: 2 / 1; } .die .p5 { grid-area: 2 / 2; } .die .p6 { grid-area: 2 / 3; }
+.die .p7 { grid-area: 3 / 1; } .die .p8 { grid-area: 3 / 2; } .die .p9 { grid-area: 3 / 3; }
+
+.die.blank {
+  background: repeating-linear-gradient(45deg, #f3f6fa, #f3f6fa 8px, #e9eef4 8px, #e9eef4 16px);
+}
+.die.blank::after {
+  content: "?";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--size) * 0.45);
+  font-weight: 700;
+  color: #b0bccb;
+}
+
+.die.held {
+  border-color: var(--accent);
+  background: linear-gradient(145deg, #fff8e1, #ffecb3);
+  transform: translateY(-6px);
+  box-shadow: 0 3px 0 #d9a400, 0 10px 16px rgba(242, 169, 0, 0.3);
+}
+.die.held::before {
+  content: "מוחזקת";
+  position: absolute;
+  bottom: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #a06f00;
+  white-space: nowrap;
+}
+
+.die.rolling { animation: roll 0.5s ease-out; }
+@keyframes roll {
+  0%   { transform: translateY(0) rotate(0deg); }
+  35%  { transform: translateY(-16px) rotate(200deg) scale(1.05); }
+  70%  { transform: translateY(0) rotate(340deg); }
+  85%  { transform: translateY(-4px) rotate(360deg); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
+
+.hint {
+  min-height: 3em;
+  margin: 28px 0 10px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.roll-btn {
+  width: 100%;
+  max-width: 360px;
+  min-height: 60px;
+  font-size: 1.3rem;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.roll-counter { font-size: 0.85rem; font-weight: 500; opacity: 0.9; }
+
+/* ===== טבלת ניקוד ===== */
+.sheet-area {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 8px;
+}
+.scoresheet { width: 100%; border-collapse: collapse; }
+.scoresheet th, .scoresheet td {
+  padding: 0 10px;
+  height: var(--tap);
+  border-bottom: 1px solid #edf1f5;
+}
+.scoresheet th { text-align: start; font-weight: 600; }
+.scoresheet td { text-align: center; width: 90px; }
+.scoresheet .cat-hint { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 400; }
+#sheet-lower tr:first-child th, #sheet-lower tr:first-child td { border-top: 2px solid var(--border); }
+
+.sums th, .sums td { background: #f6f8fb; font-size: 0.95rem; color: var(--muted); height: 38px; }
+.sums td { font-weight: 700; color: var(--text); }
+.of63 { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
+.bonus-earned { color: var(--success) !important; }
+
+tfoot th, tfoot td { font-size: 1.15rem; font-weight: 800; border-bottom: none; }
+tfoot td { color: var(--primary); }
+
+.slot {
+  font: inherit;
+  width: 100%;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 2px dashed transparent;
+  background: transparent;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+.slot.filled { color: var(--text); cursor: default; }
+.slot.open { color: #9aa8b6; }
+.slot.preview {
+  cursor: pointer;
+  color: var(--primary);
+  border-color: #b7cdf5;
+  background: #f2f7ff;
+}
+.slot.preview.zero { color: #9aa8b6; border-color: #e1e7ee; background: #fafbfd; }
+.slot.preview:hover { background: #e2ecff; border-style: solid; }
+.slot:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+tr.filled-row th { color: var(--muted); }
+tr.just-filled td { animation: flash 0.8s ease-out; }
+@keyframes flash { from { background: #fff3c4; } to { background: transparent; } }
