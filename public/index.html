@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f4e79">
+  <title>יאצי</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="app">
+
+    <!-- 1. פתיחה -->
+    <section id="screen-welcome" class="screen active" aria-labelledby="welcome-title">
+      <div class="card">
+        <div class="logo-dice" aria-hidden="true">🎲</div>
+        <h1 id="welcome-title">יאצי</h1>
+        <p class="subtitle">משחק קוביות לשחקן יחיד</p>
+        <ol class="rules">
+          <li>13 תורות. בכל תור מטילים 5 קוביות עד 3 פעמים.</li>
+          <li>בין ההטלות לוחצים על קובייה כדי להחזיק אותה.</li>
+          <li>בסוף כל תור בוחרים משבצת פנויה בטבלה. מותר גם לרשום 0.</li>
+          <li>63 נקודות ומעלה בחלק העליון מקנות בונוס של 35.</li>
+          <li>המטרה: כמה שיותר נקודות. המקסימום הוא 375!</li>
+        </ol>
+        <div class="actions">
+          <button class="btn primary" data-action="go-login">התחל</button>
+          <button class="btn secondary" data-action="go-leaderboard">לוח מובילים</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. כניסה -->
+    <section id="screen-login" class="screen" aria-labelledby="login-title">
+      <div class="card">
+        <h2 id="login-title">איך לקרוא לך?</h2>
+        <form id="login-form" novalidate>
+          <label for="nickname">כינוי (2–20 תווים)</label>
+          <input id="nickname" name="nickname" type="text" maxlength="20"
+                 autocomplete="nickname" autocapitalize="off" spellcheck="false" required>
+          <p id="login-error" class="error" role="alert" hidden></p>
+          <p class="note">נשמר רק הכינוי, ולא שום מידע אישי אחר.</p>
+          <div class="actions">
+            <button id="login-submit" class="btn primary" type="submit">יאללה, משחקים!</button>
+            <button class="btn ghost" type="button" data-action="go-welcome">חזרה</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
