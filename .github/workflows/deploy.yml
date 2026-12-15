@@ -42,10 +42,12 @@ jobs:
             exit 1
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
-      - name: Deploy hosting and Firestore rules
+      # רק Hosting: חוקי Firestore מתפרסמים ידנית ב-Firebase Console (ראו README),
+      # כי לחשבון השירות אין הרשאת Service Usage שנדרשת לפרסום חוקים.
+      - name: Deploy hosting
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
-        run: npx --yes firebase-tools@15 deploy --only hosting,firestore:rules --project yahtzee-game-c1b6a --non-interactive
+        run: npx --yes firebase-tools@15 deploy --only hosting --project yahtzee-game-c1b6a --non-interactive
       - name: Remove key
         if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"

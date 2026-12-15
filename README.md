@@ -45,10 +45,11 @@ python3 -m http.server 8000 --directory public       # הרצה מקומית: ht
 ```
 
 ## פרסום
-כל push ל-`main` מריץ את הבדיקות, ואם הן עוברות, מפרסם את האתר ואת `firestore.rules` ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)). ב-Pull Requests רצות רק הבדיקות.
+כל push ל-`main` מריץ את הבדיקות, ואם הן עוברות, מפרסם את האתר ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)). ב-Pull Requests רצות רק הבדיקות.
+
+**חוקי האבטחה מתפרסמים ידנית:** בכל פעם ש-`firestore.rules` משתנה, מעתיקים את כל התוכן שלו ל-Firebase Console ← Firestore Database ← **Rules** ולוחצים **Publish**.
 
 ### הגדרה חד-פעמית
-1. **הרשאות לחשבון השירות:** ב-Firebase Console ← ⚙️ Project settings ← Service accounts ← לחיצה על "Manage service account permissions". הלחיצה פותחת את Google Cloud. שם, ב-IAM, ליד החשבון `firebase-adminsdk-…`, לוחצים על ✏️ ומוסיפים את התפקידים **Firebase Admin** ו-**Service Usage Consumer**.
-2. **מפתח:** חוזרים ל-Firebase Console ← Service accounts ← **Generate new private key**. יורד קובץ JSON. זה סוד: לא שולחים אותו לאף אחד ולא מעלים אותו למאגר.
-3. **סוד ב-GitHub:** במאגר ← Settings ← Secrets and variables ← Actions ← **New repository secret**. השם הוא `FIREBASE_SERVICE_ACCOUNT`, והערך הוא כל התוכן של קובץ ה-JSON. אחר כך מוחקים את הקובץ מהמחשב.
-4. ממזגים ל-`main`, או מריצים ידנית: Actions ← Test and deploy ← Run workflow. אפשר לעקוב בלשונית **Actions**.
+1. **מפתח:** ב-Firebase Console ← ⚙️ Project settings ← Service accounts ← **Generate new private key**. יורד קובץ JSON. זה סוד: לא שולחים אותו לאף אחד ולא מעלים אותו למאגר.
+2. **סוד ב-GitHub:** במאגר ← Settings ← Secrets and variables ← Actions ← **New repository secret**. השם הוא `FIREBASE_SERVICE_ACCOUNT`, והערך הוא כל התוכן של קובץ ה-JSON. אחר כך מוחקים את הקובץ מהמחשב.
+3. ממזגים ל-`main`, או מריצים ידנית: Actions ← Test and deploy ← Run workflow. אפשר לעקוב בלשונית **Actions**.
