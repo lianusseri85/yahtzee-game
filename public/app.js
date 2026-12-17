@@ -8,11 +8,13 @@ import {
 const FIREBASE_VERSION = "13.5.0";
 const FIREBASE_CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
 const NICK_KEY = "yahtzee.nickname";
+const PENDING_KEY = "yahtzee.pendingScores"; // תוצאות ששוחקו בלי אינטרנט: [{ nickname, score }]
 const NICK_MIN = 2;
 const NICK_MAX = 20;
 
 // ===== עזרים =====
 const $ = (sel) => document.querySelector(sel);
+const isOffline = () => navigator.onLine === false; // מצב טיסה / אין רשת
 
 function showScreen(name) {
   document.querySelectorAll(".screen").forEach((s) => {
@@ -85,17 +87,22 @@ async function onLoginSubmit(e) {
   if (!result.ok) { showLoginError(result.msg); return; }
   showLoginError("");
 
+  session.nickname = result.nick;
+  saveNickname(result.nick);
+
+  // בלי אינטרנט משחקים בלי להתחבר; התוצאה תישמר בטלפון ותעלה אחר כך
+  if (isOffline()) { startGame(); return; }
+
   const btn = $("#login-submit");
   btn.disabled = true;
   btn.textContent = "מתחבר…";
   try {
     const user = await signIn();
     session.uid = user.uid;
-    session.nickname = result.nick;
-    saveNickname(result.nick);
     startGame();
   } catch (err) {
     console.error(err);
+    if (isOffline()) { startGame(); return; } // החיבור נפל באמצע ההתחברות
     showLoginError(err.message === "not-configured"
       ? "המשחק עדיין לא מחובר ל-Firebase (חסרות הגדרות)."
       : "ההתחברות נכשלה. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.");
@@ -352,7 +359,20 @@ async function saveScore() {
   const retry = $("#save-retry");
   retry.hidden = true;
   status.className = "save-status";
+
+  if (isOffline()) {
+    addPending({ nickname: session.nickname, score: pendingSave.score });
+    pendingSave = null;
+    status.classList.add("ok");
+    status.textContent = "אין אינטרנט, התוצאה נשמרה בטלפון ותעלה ללוח המובילים כשתתחברו 📶";
+    return;
+  }
+
   status.textContent = "שומר את התוצאה בלוח המובילים…";
+  // חיבור איטי (למשל Wi-Fi במטוס): Firebase ממשיך לנסות לבד, רק מעדכנים את ההודעה
+  const slow = setTimeout(() => {
+    if (pendingSave) status.textContent = "החיבור איטי. התוצאה תישמר ברגע שהחיבור יחזור, אל תסגרו את הדף.";
+  }, 12000);
   try {
     const fb = await getFirebase();
     const user = await signIn();
@@ -370,9 +390,64 @@ async function saveScore() {
     status.textContent = "התוצאה נשמרה בלוח המובילים ✓";
   } catch (err) {
     console.error(err);
+    if (isOffline() && pendingSave) { // החיבור נפל באמצע השמירה
+      clearTimeout(slow);
+      return saveScore();
+    }
     status.classList.add("fail");
     status.textContent = "השמירה נכשלה. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.";
     retry.hidden = false;
+  } finally {
+    clearTimeout(slow);
+  }
+}
+
+// ===== תוצאות שממתינות להעלאה (שוחקו בלי אינטרנט) =====
+function loadPending() {
+  try {
+    const list = JSON.parse(localStorage.getItem(PENDING_KEY) || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch { return []; }
+}
+function savePending(list) {
+  try {
+    if (list.length) localStorage.setItem(PENDING_KEY, JSON.stringify(list));
+    else localStorage.removeItem(PENDING_KEY);
+  } catch { /* מצב פרטי */ }
+}
+function addPending(item) {
+  savePending([...loadPending(), item]);
+}
+
+let flushing = false;
+
+/** מעלה ללוח המובילים את כל התוצאות שנשמרו בטלפון, ומוחקת כל אחת אחרי שעלתה. */
+async function flushPending() {
+  if (flushing || isOffline() || loadPending().length === 0) return;
+  flushing = true;
+  try {
+    const fb = await getFirebase();
+    const user = await signIn();
+    session.uid = user.uid;
+    const { addDoc, collection, serverTimestamp } = fb.fsMod;
+    let list;
+    while ((list = loadPending()).length > 0) {
+      const { nickname, score } = list[0];
+      try {
+        await addDoc(collection(fb.db, "scores"), {
+          uid: user.uid, nickname, score, createdAt: serverTimestamp(),
+        });
+      } catch (err) {
+        // תוצאה שהשרת דוחה תמיד (למשל נתונים פגומים) לא תתקע את כל השאר
+        if (err?.code !== "permission-denied" && err?.code !== "invalid-argument") throw err;
+        console.error("Dropping invalid pending score", err);
+      }
+      savePending(loadPending().slice(1));
+    }
+  } catch (err) {
+    console.error(err); // ננסה שוב בפעם הבאה שהאתר ייפתח או שהחיבור יחזור
+  } finally {
+    flushing = false;
   }
 }
 
@@ -387,11 +462,19 @@ async function showLeaderboard() {
   const status = $("#lb-status");
   const table = $("#lb-table");
   const body = $("#lb-body");
-  $("#lb-play").textContent = session.uid ? "שחק שוב" : "שחק";
-  status.textContent = "טוען…";
+  $("#lb-play").textContent = session.nickname ? "שחק שוב" : "שחק";
   table.hidden = true;
   body.replaceChildren();
+  if (isOffline()) {
+    const waiting = loadPending().length;
+    status.textContent = "לוח המובילים זמין רק עם אינטרנט 📶" + (waiting
+      ? ` (${waiting === 1 ? "תוצאה אחת ממתינה" : `${waiting} תוצאות ממתינות`} להעלאה)`
+      : "");
+    return;
+  }
+  status.textContent = "טוען…";
   try {
+    await flushPending(); // שהתוצאות מהטיסה יופיעו בטבלה
     const fb = await getFirebase();
     const { collection, query, orderBy, limit, getDocs } = fb.fsMod;
     const snap = await getDocs(query(collection(fb.db, "scores"), orderBy("score", "desc"), limit(10)));
@@ -435,7 +518,7 @@ const actions = {
   "go-welcome": () => showScreen("welcome"),
   "go-login": goLogin,
   "go-leaderboard": showLeaderboard,
-  "play-again": () => (session.uid ? startGame() : goLogin()),
+  "play-again": () => (session.nickname ? startGame() : goLogin()),
 };
 
 document.addEventListener("click", (e) => {
@@ -445,3 +528,12 @@ document.addEventListener("click", (e) => {
 $("#login-form").addEventListener("submit", onLoginSubmit);
 $("#roll-btn").addEventListener("click", roll);
 $("#save-retry").addEventListener("click", saveScore);
+
+// ===== עבודה בלי אינטרנט =====
+// שומר עותק של המשחק בטלפון, כדי שייפתח גם במצב טיסה
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch((err) => console.error(err));
+}
+// תוצאות שנשמרו בטלפון עולות ללוח המובילים כשיש שוב אינטרנט
+window.addEventListener("online", flushPending);
+flushPending();
