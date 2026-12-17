@@ -8,8 +8,8 @@ export const MAX_SCORE = 375;
 export const CATEGORIES = [
   { key: "ones",          label: "אחדות",    section: "upper", face: 1 },
   { key: "twos",          label: "שתיים",    section: "upper", face: 2 },
-  { key: "threes",        label: "שלושות",   section: "upper", face: 3 },
-  { key: "fours",         label: "ארבעות",   section: "upper", face: 4 },
+  { key: "threes",        label: "שלשות",    section: "upper", face: 3 },
+  { key: "fours",         label: "רביעיות",  section: "upper", face: 4 },
   { key: "fives",         label: "חמישיות",  section: "upper", face: 5 },
   { key: "sixes",         label: "שישיות",   section: "upper", face: 6 },
   { key: "threeOfAKind",  label: "שלישייה",  section: "lower" },
