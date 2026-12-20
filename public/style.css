@@ -60,6 +60,7 @@ h1 { font-size: 2.6rem; color: var(--primary); letter-spacing: 1px; }
 h2 { font-size: 1.6rem; }
 
 .logo-dice { font-size: 3rem; }
+.byline { margin: -6px 0 10px; font-size: 0.95rem; font-weight: 600; color: var(--primary); opacity: 0.8; }
 .subtitle { color: var(--muted); margin: 0 0 16px; }
 
 .rules {
