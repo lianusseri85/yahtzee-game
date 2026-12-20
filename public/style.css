@@ -230,6 +230,12 @@ input[type="text"]:focus { outline: none; border-color: var(--primary); }
   font-weight: 500;
 }
 
+.restart-btn {
+  min-height: 48px;
+  margin-top: 4px;
+  font-size: 0.95rem;
+}
+
 .roll-btn {
   width: 100%;
   max-width: 360px;

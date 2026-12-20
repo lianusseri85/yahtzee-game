@@ -312,6 +312,14 @@ function roll() {
   }, ROLL_ANIM_MS);
 }
 
+// התחלה מחדש באמצע משחק. משחק שלא הסתיים לא נשמר בלוח המובילים.
+function restartGame() {
+  if (game.animating) return;
+  const started = game.turn > 1 || game.rollsUsed > 0;
+  if (started && !window.confirm("להתחיל משחק חדש? הניקוד של המשחק הזה לא יישמר.")) return;
+  startGame();
+}
+
 function toggleHold(i) {
   if (game.animating || game.rollsUsed === 0 || game.rollsUsed >= MAX_ROLLS) return;
   game.held[i] = !game.held[i];
@@ -527,6 +535,7 @@ document.addEventListener("click", (e) => {
 });
 $("#login-form").addEventListener("submit", onLoginSubmit);
 $("#roll-btn").addEventListener("click", roll);
+$("#restart-btn").addEventListener("click", restartGame);
 $("#save-retry").addEventListener("click", saveScore);
 
 // ===== עבודה בלי אינטרנט =====
