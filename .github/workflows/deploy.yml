@@ -51,3 +51,25 @@ jobs:
       - name: Remove key
         if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"
+
+  # קישור ניסיון: כל PR מתפרסם לכתובת זמנית נפרדת (ל-7 ימים), והאתר הרשמי לא משתנה עד המיזוג.
+  preview:
+    needs: test
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Write service account key
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+      - name: Deploy preview channel
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx --yes firebase-tools@15 hosting:channel:deploy pr-${{ github.event.pull_request.number }} --expires 7d --project yahtzee-game-c1b6a --non-interactive
+      - name: Remove key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
