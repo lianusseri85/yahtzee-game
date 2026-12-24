@@ -1,0 +1,30 @@
+# זמני: מחיקה חד-פעמית של התוצאה "הראליה 341" (scores/8c049475cc754956ae57), לבקשת בעלת הפרויקט. יוסר מיד אחרי הריצה.
+name: One-time score cleanup
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  delete:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write service account key
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+      - name: Delete the one document
+        run: |
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet
+          TOKEN=$(gcloud auth print-access-token)
+          DOC="https://firestore.googleapis.com/v1/projects/yahtzee-game-c1b6a/databases/(default)/documents/scores/8c049475cc754956ae57"
+          echo "Before:"; curl -s -H "Authorization: Bearer $TOKEN" "$DOC" | grep -E '"(stringValue|integerValue)"' || true
+          code=$(curl -s -o out.txt -w '%{http_code}' -X DELETE -H "Authorization: Bearer $TOKEN" "$DOC?currentDocument.exists=true")
+          echo "DELETE status: $code"; cat out.txt
+          [ "$code" = "200" ]
+      - name: Remove key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
